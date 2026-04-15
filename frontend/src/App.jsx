@@ -8,6 +8,7 @@ import AICoach from './components/AICoach';
 import Notes from './components/Notes';
 import Habits from './components/Habits';
 import Auth from './components/Auth';
+import Analytics from './components/Analytics';
 
 function App() {
   const [user, setUser] = useState(null);
@@ -16,14 +17,22 @@ function App() {
   // Lifted State
   const [tasks, setTasks] = useState([]);
   const [focusTime, setFocusTime] = useState(0); // in minutes
+  const [activeTaskId, setActiveTaskId] = useState(null);
 
   useEffect(() => {
     const token = localStorage.getItem('mindspace_token');
-    if (token) setUser({ token });
+    const name  = localStorage.getItem('mindspace_name');
+    if (token) setUser({ token, name: name || '' });
   }, []);
+
+  const handleLogin = (data) => {
+    if (data.name) localStorage.setItem('mindspace_name', data.name);
+    setUser(data);
+  };
 
   const handleLogout = () => {
     localStorage.removeItem('mindspace_token');
+    localStorage.removeItem('mindspace_name');
     setUser(null);
   };
 
@@ -41,18 +50,19 @@ function App() {
   }, []);
 
   if (!user) {
-    return <Auth onLogin={setUser} />;
+    return <Auth onLogin={handleLogin} />;
   }
 
   const renderContent = () => {
     switch (activeTab) {
-      case 'dashboard': return <Dashboard tasks={tasks} focusTime={focusTime} setActiveTab={setActiveTab} />;
-      case 'tasks': return <TaskBoard tasks={tasks} setTasks={setTasks} />;
-      case 'timer': return <FocusTimer focusTime={focusTime} setFocusTime={setFocusTime} />;
+      case 'dashboard': return <Dashboard tasks={tasks} focusTime={focusTime} setActiveTab={setActiveTab} userName={user?.name || ''} />;
+      case 'tasks': return <TaskBoard tasks={tasks} setTasks={setTasks} activeTaskId={activeTaskId} setActiveTaskId={setActiveTaskId} setActiveTab={setActiveTab} />;
+      case 'timer': return <FocusTimer focusTime={focusTime} setFocusTime={setFocusTime} activeTaskId={activeTaskId} tasks={tasks} setTasks={setTasks} />;
       case 'ai': return <AICoach />;
       case 'notes': return <Notes />;
       case 'habits': return <Habits />;
-      default: return <Dashboard tasks={tasks} focusTime={focusTime} setActiveTab={setActiveTab} />;
+      case 'analytics': return <Analytics tasks={tasks} focusTime={focusTime} />;
+      default: return <Dashboard tasks={tasks} focusTime={focusTime} setActiveTab={setActiveTab} userName={user?.name || ''} />;
     }
   };
 
@@ -101,6 +111,12 @@ function App() {
             onClick={() => setActiveTab('habits')}
           >
             🌱 Habits
+          </div>
+          <div 
+            className={`nav-item ${activeTab === 'analytics' ? 'active' : ''}`}
+            onClick={() => setActiveTab('analytics')}
+          >
+            📈 Analytics
           </div>
         </nav>
         

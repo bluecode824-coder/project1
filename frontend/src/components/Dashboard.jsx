@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 
-const Dashboard = ({ tasks, focusTime, setActiveTab }) => {
+
+const Dashboard = ({ tasks, focusTime, setActiveTab, userName }) => {
   const completedTasks = tasks.filter(t => t.status === 'done').length;
   const totalTasks = tasks.length;
   const completionRate = totalTasks === 0 ? 0 : Math.round((completedTasks / totalTasks) * 100);
@@ -21,10 +22,12 @@ const Dashboard = ({ tasks, focusTime, setActiveTab }) => {
     setQuoteOfTheDay(quotes[Math.floor(Math.random() * quotes.length)]);
   }, []);
 
+
+
   return (
     <div className="animate-fade-in">
       <header style={{ marginBottom: '32px' }}>
-        <h2>Welcome back, Saransh 👋</h2>
+        <h2>Welcome back, {userName ? userName : 'there'} 👋</h2>
         <p>Here is your productivity overview for today.</p>
       </header>
       
@@ -99,6 +102,8 @@ const Dashboard = ({ tasks, focusTime, setActiveTab }) => {
           <span style={{ color: 'var(--primary)' }}>- {quoteOfTheDay.author}</span>
         </div>
       </div>
+
+
     </div>
   );
 };

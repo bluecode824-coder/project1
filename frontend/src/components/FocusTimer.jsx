@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 
-const FocusTimer = () => {
+const FocusTimer = ({ focusTime, setFocusTime, activeTaskId, tasks, setTasks }) => {
   const [timeLeft, setTimeLeft] = useState(25 * 60); // 25 minutes
   const [isActive, setIsActive] = useState(false);
   const [mode, setMode] = useState('focus'); // focus, shortBreak, longBreak
@@ -17,6 +17,25 @@ const FocusTimer = () => {
     }
     return () => clearInterval(interval);
   }, [isActive, timeLeft]);
+
+  // Log focus time every minute
+  useEffect(() => {
+    if (isActive && mode === 'focus' && timeLeft > 0 && timeLeft % 60 === 0 && timeLeft !== 25 * 60) {
+       if (setFocusTime) setFocusTime(prev => prev + 1);
+       if (activeTaskId && tasks && setTasks) {
+          const activeTask = tasks.find(t => t._id === activeTaskId);
+          if (activeTask) {
+             const updatedTime = (activeTask.timeSpent || 0) + 1;
+             fetch(`http://127.0.0.1:5001/api/tasks/${activeTaskId}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ timeSpent: updatedTime })
+             }).catch(err => console.error("Failed to log time", err));
+             setTasks(tasks.map(t => t._id === activeTaskId ? { ...t, timeSpent: updatedTime } : t));
+          }
+       }
+    }
+  }, [timeLeft, isActive, mode, activeTaskId, tasks, setFocusTime, setTasks]);
 
   const toggleTimer = () => setIsActive(!isActive);
 
@@ -42,6 +61,15 @@ const FocusTimer = () => {
       </header>
 
       <div className="glass-panel" style={{ maxWidth: '400px', margin: '0 auto', padding: '40px' }}>
+        {activeTaskId && tasks && (
+          <div style={{ marginBottom: '24px', padding: '12px', background: 'rgba(99, 102, 241, 0.1)', border: '1px solid var(--primary)', borderRadius: '8px' }}>
+            <span style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>🎯 Focusing on:</span>
+            <div style={{ fontWeight: '600', color: 'white', marginTop: '4px' }}>
+              {tasks.find(t => t._id === activeTaskId)?.title || "Unknown Task"}
+            </div>
+          </div>
+        )}
+
         <div style={{ display: 'flex', justifyContent: 'center', gap: '8px', marginBottom: '32px' }}>
           <button 
             className={`btn ${mode === 'focus' ? 'btn-primary' : ''}`}

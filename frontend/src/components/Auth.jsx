@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 
 const Auth = ({ onLogin }) => {
   const [isLogin, setIsLogin] = useState(true);
+  const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState(null);
@@ -14,7 +15,7 @@ const Auth = ({ onLogin }) => {
       const response = await fetch(`http://127.0.0.1:5001${endpoint}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password })
+        body: JSON.stringify(isLogin ? { email, password } : { name, email, password })
       });
       const data = await response.json();
       if (!response.ok) {
@@ -39,6 +40,16 @@ const Auth = ({ onLogin }) => {
         {error && <div style={{ background: 'rgba(239, 68, 68, 0.2)', padding: '12px', border: '1px solid var(--danger)', color: 'var(--danger)', borderRadius: '8px', marginBottom: '16px' }}>{error}</div>}
 
         <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+          {!isLogin && (
+            <input
+              type="text"
+              placeholder="Your Name"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              required={!isLogin}
+              style={{ padding: '12px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.1)', background: 'rgba(0,0,0,0.3)', color: 'white', outline: 'none' }}
+            />
+          )}
           <input 
             type="email" 
             placeholder="Email Address" 
@@ -65,7 +76,7 @@ const Auth = ({ onLogin }) => {
           {isLogin ? "Don't have an account? " : "Already have an account? "}
           <span 
             style={{ color: 'var(--secondary)', cursor: 'pointer', textDecoration: 'underline' }}
-            onClick={() => setIsLogin(!isLogin)}
+            onClick={() => { setIsLogin(!isLogin); setName(''); setEmail(''); setPassword(''); setError(null); }}
           >
             {isLogin ? 'Register' : 'Login'}
           </span>

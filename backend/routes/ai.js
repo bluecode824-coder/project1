@@ -1,5 +1,6 @@
 const express = require('express');
 const router = express.Router();
+const { GoogleGenerativeAI } = require('@google/generative-ai');
 
 const productivityTips = [
   "Breaking your work down into smaller chunks is highly effective!",
@@ -40,6 +41,38 @@ router.post('/chat', async (req, res) => {
   } catch (error) {
     console.error('AI Error:', error);
     res.status(500).json({ error: 'Failed to generate AI response' });
+  }
+});
+
+router.post('/breakdown', async (req, res) => {
+  try {
+    const { taskTitle } = req.body;
+    if (!taskTitle) {
+      return res.status(400).json({ error: 'taskTitle is required' });
+    }
+
+    if (!process.env.GEMINI_API_KEY) {
+       // Mock response if no API key is provided
+       return res.status(200).json({ subtasks: [`Analyze requirements for ${taskTitle}`, `Draft initial version`, `Review and finalize execution`] });
+    }
+
+    const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
+    const model = genAI.getGenerativeModel({ model: "gemini-2.5-flash" });
+
+    const prompt = `Break down the following task into 3 to 5 small, actionable sub-tasks. 
+    Return ONLY a valid JSON array of strings representing the sub-tasks. No markdown formatting or explanation.
+    Task: "${taskTitle}"`;
+
+    const result = await model.generateContent(prompt);
+    let text = result.response.text();
+    text = text.replace(/\`\`\`json/g, '').replace(/\`\`\`/g, '').trim();
+
+    const subtasks = JSON.parse(text);
+    res.status(200).json({ subtasks });
+  } catch (error) {
+    console.error('AI Breakdown Error:', error);
+    // Fallback response if AI fails
+    res.status(200).json({ subtasks: [`Outline steps for ${req.body.taskTitle}`, `Execute steps`, `Verify completion`] });
   }
 });
 

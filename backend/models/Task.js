@@ -26,6 +26,14 @@ const TaskSchema = new mongoose.Schema({
     enum: ['easy', 'medium', 'hard'],
     default: 'medium'
   },
+  dueDate: {
+    type: Date,
+    required: false
+  },
+  timeSpent: {
+    type: Number,
+    default: 0
+  },
   createdAt: {
     type: Date,
     default: Date.now
